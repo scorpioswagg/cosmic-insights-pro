@@ -20,12 +20,20 @@ const SIGNATURE_HTML = `
   <p style="margin:0;color:${BRAND.muted};font-size:12px;letter-spacing:2px;text-transform:uppercase;">Founder &middot; Cosmic Blueprint</p>
 `;
 
+export const ORACLE_EMAIL = "oracle@mycosmicblueprint.online";
+const REPLY_TO_EMAIL = "reply@mycosmicblueprint.online";
+const REPORTS_EMAIL = "reports@mycosmicblueprint.online";
+const BILLING_EMAIL = "billing@mycosmicblueprint.online";
+const SUPPORT_SENDER_EMAIL = "support@mycosmicblueprint.online";
+
 function fromAddress(templateName?: string): string {
-  const transactional = templateName === "purchase_receipt" || templateName === "report_ready";
-  const support = templateName === "payment_failed" || templateName === "support_confirmation" || templateName === "delivery_failure_alert";
-  const from = transactional ? "oracle@mycosmicblueprint.online" : support
-    ? "advocate@cosmicblueprint.space"
-    : process.env.RESEND_FROM_EMAIL || "oracle@mycosmicblueprint.online";
+  const billing = templateName === "payment_failed";
+  const support = templateName === "support_confirmation" ||
+    templateName === "bug_report_confirmation" ||
+    templateName === "delivery_failure_alert" ||
+    templateName === "reading_booking_notify" ||
+    templateName === "reading_booking_confirmation";
+  const from = billing ? BILLING_EMAIL : support ? SUPPORT_SENDER_EMAIL : REPORTS_EMAIL;
   return `Cosmic Blueprint <${from}>`;
 }
 
@@ -131,7 +139,14 @@ async function sendResendEmail(args: SendArgs): Promise<EmailResult> {
   if (args.idempotencyKey) {
     return sendStableEmail({
       key: args.idempotencyKey, template: args.templateName, name: args.toName,
-      payload: { from: fromAddress(args.templateName), to: [args.to], subject: args.subject, html: args.html },
+      payload: {
+        from: fromAddress(args.templateName),
+        to: [args.to],
+        ...(args.to.toLowerCase() === ORACLE_EMAIL ? {} : { cc: [ORACLE_EMAIL] }),
+        replyTo: [REPLY_TO_EMAIL],
+        subject: args.subject,
+        html: args.html,
+      },
       send: async (payload, key) => {
         if (!apiKey) throw new Error("Email service is not configured.");
         return new Resend(apiKey).emails.send(payload, { idempotencyKey: key });
@@ -155,6 +170,8 @@ async function sendResendEmail(args: SendArgs): Promise<EmailResult> {
     const { data, error } = await resend.emails.send({
       from: fromAddress(args.templateName),
       to: [args.to],
+      ...(args.to.toLowerCase() === ORACLE_EMAIL ? {} : { cc: [ORACLE_EMAIL] }),
+      replyTo: [REPLY_TO_EMAIL],
       subject: args.subject,
       html: args.html,
     });
@@ -355,7 +372,7 @@ export function sendFailedPaymentEmail(args: {
     subject: `Payment unsuccessful: ${args.reportTitle}`,
     html: wrapBrandedHtml({
       heading: "Your payment was unsuccessful",
-      body: `<p>Dear ${escapeHtml(args.name?.trim() || "friend")},</p><p>The payment attempt for <strong>${escapeHtml(args.reportTitle)}</strong> was unsuccessful. This attempt has not unlocked your report.</p><p>Order: ${escapeHtml(args.orderId)}</p><p>You can return to your chart and try checkout again when it is available. If you have since completed payment successfully, check My Reports before trying again.</p><p>Need help? <a href="mailto:advocate@cosmicblueprint.space">advocate@cosmicblueprint.space</a></p>`,
+      body: `<p>Dear ${escapeHtml(args.name?.trim() || "friend")},</p><p>The payment attempt for <strong>${escapeHtml(args.reportTitle)}</strong> was unsuccessful. This attempt has not unlocked your report.</p><p>Order: ${escapeHtml(args.orderId)}</p><p>You can return to your chart and try checkout again when it is available. If you have since completed payment successfully, check My Reports before trying again.</p><p>Need help? <a href="mailto:support@mycosmicblueprint.online">support@mycosmicblueprint.online</a></p>`,
       ctaLabel: "Return to my chart", ctaHref: `${siteUrl()}/`,
     }),
   });
@@ -426,8 +443,6 @@ export function sendNewsletterEmail(args: {
   });
 }
 
-export const ORACLE_EMAIL = "oracle@mycosmicblueprint.online";
-
 function supportHtml() {
   return `<p>Need help? <a href="mailto:${SUPPORT_EMAIL}" style="color:${BRAND.gold};">${SUPPORT_EMAIL}</a></p>`;
 }
@@ -438,7 +453,7 @@ export async function sendDeliveryFailureAlert(args: { orderId: string; reportId
     const result = await sendResendEmail({
       templateName: "delivery_failure_alert",
       idempotencyKey: emailKey(`delivery_failure_alert:${args.failureClass}`, args.deliveryId ?? args.orderId, args.reportId),
-      to: process.env.RESEND_ADMIN_EMAIL || SUPPORT_EMAIL,
+      to: SUPPORT_EMAIL,
       subject: `Delivery requires attention: ${args.reportId}`,
       html: wrapBrandedHtml({
         heading: "Delivery requires attention",
@@ -490,7 +505,7 @@ export function sendReadingBookingNotification(args: {
   });
   return sendResendEmail({
     templateName: "reading_booking_notify",
-    to: ORACLE_EMAIL,
+    to: SUPPORT_EMAIL,
     subject: `Reading request: ${args.readingType} — ${args.name}`,
     html,
     metadata: { clientEmail: args.email, readingType: args.readingType },
