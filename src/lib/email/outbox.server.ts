@@ -2,7 +2,14 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
 import { replayDecision } from "./delivery-policy";
 
-export interface EmailPayload { from: string; to: string[]; subject: string; html: string }
+export interface EmailPayload {
+  from: string;
+  to: string[];
+  cc?: string[];
+  replyTo?: string[];
+  subject: string;
+  html: string;
+}
 export type OutboxResult = { ok: true; id: string | undefined; logId: string | null } | { ok: false; error: string; logId: string | null };
 
 /** Atomic database claim plus immutable payload: concurrent invocations cannot change a retry's signed URL. */
