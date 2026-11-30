@@ -1,7 +1,7 @@
 /** Resend retains keys for 24h; stop automatic replay at 23h to allow clock/network margin. */
 export const SAFE_REPLAY_MS = 23 * 60 * 60 * 1000;
 export const EMAIL_RETRY_MS = 5 * 60 * 1000;
-export const SUPPORT_EMAIL = "oracle@mycosmicblueprint.online";
+export const SUPPORT_EMAIL = "support@mycosmicblueprint.online";
 
 export function emailKey(template: string, orderId: string, reportId: string): string {
   return `${template}:${encodeURIComponent(orderId)}:${encodeURIComponent(reportId)}`;
