@@ -67,6 +67,11 @@ export const createReportCheckout = createServerFn({ method: "POST" })
     if (!row.is_published) throw new Error("This report is not available.");
     if (row.is_free || row.price_cents <= 0) throw new Error("This report is free.");
 
+    const { REPORTS } = await import("@/lib/astrology/reports-catalog");
+    const definition = REPORTS.find((report) => report.id === row.id);
+    if (!definition) throw new Error("This report's generation configuration needs administrator review.");
+    const { requireCheckoutCharts } = await import("./checkout-input");
+    const snapshots = requireCheckoutCharts(data.chart, data.partnerChart, !!definition.requiresPartner);
     const stripe = getStripe();
     const priceId = await ensureStripePrice(stripe, row);
     const origin = checkoutOrigin(context);
@@ -103,6 +108,7 @@ export const createReportCheckout = createServerFn({ method: "POST" })
       currency: session.currency ?? row.currency,
       status: "pending",
       customer_email: email ?? null,
+      stripe_payment_intent: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null,
     }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
     if (purchaseError) {
       throw new Error("We couldn't save your checkout record. Please retry; duplicate sessions are protected.");
@@ -110,13 +116,13 @@ export const createReportCheckout = createServerFn({ method: "POST" })
     const { recordDeliveryIntents } = await import("./delivery.server");
     await recordDeliveryIntents({
       sessionId: session.id, userId: context.userId, reportIds: [row.id],
-      chart: data.chart, partnerChart: data.partnerChart ?? null,
+      chart: snapshots.chart, partnerChart: snapshots.partnerChart,
     });
 
     return { alreadyOwned: false as const, url: session.url };
   });
 
-/** Verify a Stripe Checkout Session belongs to this user and fulfill only a paid session. */
+/** Read verification state only. Signed Stripe events are the sole purchase fulfillment path. */
 export const confirmCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
@@ -127,7 +133,6 @@ export const confirmCheckoutSession = createServerFn({ method: "POST" })
       throw new Error("Please sign in to confirm this purchase.");
     }
     const { getStripe } = await import("./stripe.server");
-    const { fulfillCheckoutSession } = await import("./purchase.server");
     const stripe = getStripe();
     let session: Stripe.Checkout.Session;
     try {
@@ -142,9 +147,11 @@ export const confirmCheckoutSession = createServerFn({ method: "POST" })
     if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
       return { confirmed: false as const };
     }
-    const result = await fulfillCheckoutSession(session);
-    if (!result.ok) throw new Error("This payment needs support review before access can be granted.");
-    return { confirmed: true as const };
+    const { data: purchase, error } = await context.supabase.from("report_purchases")
+      .select("id, status").eq("stripe_session_id", session.id)
+      .eq("user_id", context.userId).maybeSingle();
+    if (error) throw new Error("Your payment confirmation is still being processed. Please check My Reports shortly.");
+    return { confirmed: purchase?.status === "paid" };
   });
 
 /** Access state for every published report, for the signed-in user. */

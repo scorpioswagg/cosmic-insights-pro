@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isCompletedPayment } from "@/lib/reports/payment-policy";
 
 export const Route = createFileRoute("/api/public/webhooks/stripe")({
   server: {
@@ -46,11 +47,7 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
             case "checkout.session.completed":
             case "checkout.session.async_payment_succeeded": {
               const session = event.data.object;
-              if (
-                session.payment_status === "paid" ||
-                session.payment_status === "no_payment_required" ||
-                event.type === "checkout.session.async_payment_succeeded"
-              ) {
+              if (isCompletedPayment(session)) {
                 const result = await fulfillCheckoutSession(session);
                 if (!result.ok) throw new Error("Checkout session metadata is incomplete.");
               }
@@ -59,6 +56,17 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
             case "checkout.session.async_payment_failed":
             case "checkout.session.expired": {
               await markPurchaseFailed(event.data.object.id, event.type);
+              break;
+            }
+            case "payment_intent.payment_failed": {
+              const intent = event.data.object;
+              // A PaymentIntent is not a session. Resolve its real session server-side;
+              // never guess an order from a customer-supplied report identifier.
+              const sessions = await stripe.checkout.sessions.list({ payment_intent: intent.id, limit: 1 });
+              const session = sessions.data[0];
+              if (session && session.mode === "payment" && !isCompletedPayment(session)) {
+                await markPurchaseFailed(session.id, event.type);
+              }
               break;
             }
             case "charge.refunded": {

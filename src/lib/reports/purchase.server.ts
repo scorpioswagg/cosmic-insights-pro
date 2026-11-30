@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { sendPurchaseReceiptEmail, sendDeliveryFailureAlert } from "@/lib/email/service.server";
+import { sendPurchaseReceiptEmail, sendDeliveryFailureAlert, sendFailedPaymentEmail } from "@/lib/email/service.server";
+import { isCompletedPayment, isPaymentFailureEvent, canRecordPaymentFailure } from "./payment-policy";
 
 function formatMoney(cents: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
@@ -90,7 +91,7 @@ async function fulfillSession(session: Stripe.Checkout.Session) {
     return { ok: false as const, reason: "missing_metadata" };
   }
 
-  if (session.mode !== "payment" || (session.payment_status !== "paid" && session.payment_status !== "no_payment_required")) {
+  if (!isCompletedPayment(session)) {
     return { ok: false as const, reason: "payment_not_complete" };
   }
 
@@ -183,12 +184,33 @@ async function fulfillSession(session: Stripe.Checkout.Session) {
 }
 
 export async function markPurchaseFailed(sessionId: string, reason: string) {
+  const { data: purchase, error: readError } = await supabaseAdmin.from("report_purchases")
+    .select("id, report_id, status, customer_email, customer_name, metadata")
+    .eq("stripe_session_id", sessionId).maybeSingle();
+  if (readError) throw new Error("Failed payment lookup unavailable; retry required.");
+  // Never downgrade a paid/refunded order when a stale failure event arrives.
+  if (!purchase || !canRecordPaymentFailure(purchase.status)) return;
+  const previous = purchase.metadata && typeof purchase.metadata === "object" && !Array.isArray(purchase.metadata)
+    ? purchase.metadata : {};
   const { error } = await supabaseAdmin
     .from("report_purchases")
-    .update({ status: "failed", metadata: { reason } as never })
+    .update({ status: "failed", metadata: { ...previous, reason } })
     .eq("stripe_session_id", sessionId)
-    .eq("status", "pending");
+    .in("status", ["pending", "failed"])
+    .select("id").maybeSingle();
   if (error) throw new Error(error.message);
+  // Re-read the payment state to suppress failure notices after a successful retry.
+  const { data: current, error: currentError } = await supabaseAdmin.from("report_purchases")
+    .select("status").eq("id", purchase.id).maybeSingle();
+  if (currentError) throw new Error("Failed payment state unavailable; retry required.");
+  if (current?.status !== "failed" || !isPaymentFailureEvent(reason) || !purchase.customer_email) return;
+  const { data: product } = await supabaseAdmin.from("report_products")
+    .select("title").eq("id", purchase.report_id).maybeSingle();
+  const sent = await sendFailedPaymentEmail({
+    to: purchase.customer_email, name: purchase.customer_name ?? undefined,
+    orderId: purchase.id, reportId: purchase.report_id, reportTitle: product?.title ?? purchase.report_id,
+  });
+  if (!sent.ok) throw new Error("Failed payment email requires retry with its original key.");
 }
 
 export async function refundPurchaseByPaymentIntent(paymentIntentId: string) {

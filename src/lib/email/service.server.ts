@@ -20,8 +20,12 @@ const SIGNATURE_HTML = `
   <p style="margin:0;color:${BRAND.muted};font-size:12px;letter-spacing:2px;text-transform:uppercase;">Founder &middot; Cosmic Blueprint</p>
 `;
 
-function fromAddress(): string {
-  const from = process.env.RESEND_FROM_EMAIL ?? "reports@mycosmicblueprint.online";
+function fromAddress(templateName?: string): string {
+  const transactional = templateName === "purchase_receipt" || templateName === "report_ready";
+  const support = templateName === "payment_failed" || templateName === "support_confirmation" || templateName === "delivery_failure_alert";
+  const from = transactional ? "oracle@mycosmicblueprint.online" : support
+    ? "advocate@cosmicblueprint.space"
+    : process.env.RESEND_FROM_EMAIL || "oracle@mycosmicblueprint.online";
   return `Cosmic Blueprint <${from}>`;
 }
 
@@ -127,7 +131,7 @@ async function sendResendEmail(args: SendArgs): Promise<EmailResult> {
   if (args.idempotencyKey) {
     return sendStableEmail({
       key: args.idempotencyKey, template: args.templateName, name: args.toName,
-      payload: { from: fromAddress(), to: [args.to], subject: args.subject, html: args.html },
+      payload: { from: fromAddress(args.templateName), to: [args.to], subject: args.subject, html: args.html },
       send: async (payload, key) => {
         if (!apiKey) throw new Error("Email service is not configured.");
         return new Resend(apiKey).emails.send(payload, { idempotencyKey: key });
@@ -149,7 +153,7 @@ async function sendResendEmail(args: SendArgs): Promise<EmailResult> {
   const resend = new Resend(apiKey);
   try {
     const { data, error } = await resend.emails.send({
-      from: fromAddress(),
+      from: fromAddress(args.templateName),
       to: [args.to],
       subject: args.subject,
       html: args.html,
@@ -296,6 +300,13 @@ export function sendReportReadyEmail(args: {
   reportId?: string;
   generationId?: string;
 }) {
+  const identity = args.order?.orderId || args.generationId;
+  if (!identity || !args.reportId) throw new Error("Report delivery requires a stable report and order or generation identity.");
+  let download: URL;
+  try { download = new URL(args.downloadUrl); } catch { throw new Error("A completed report download URL is required."); }
+  if (download.protocol !== "https:" || download.pathname === "/" || download.hash) {
+    throw new Error("A completed report download URL is required; homepage links are not report delivery.");
+  }
   const first = escapeHtml(args.name?.trim() || "friend");
   const title = escapeHtml(args.reportTitle);
   const orderHtml = args.order
@@ -309,6 +320,7 @@ export function sendReportReadyEmail(args: {
            <p>Your personalized <strong style="color:${BRAND.gold};">${title}</strong> has been generated and is ready to download.</p>${orderHtml}
            <p style="color:${BRAND.muted};font-size:13px;">The download link stays active for 7 days.</p>
            <p style="color:${BRAND.muted};font-size:13px;">Your download link is private — save the PDF to your device once opened.</p>${supportHtml()}
+           ${args.order ? `<p>If this link has expired, sign in to <a href="${escapeHtml(`${siteUrl()}/my-reports`)}">My Reports</a> for a fresh download link.</p>` : ""}
            <hr style="border:none;border-top:1px solid #3a3550;margin:28px 0;" />
            <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:${BRAND.gold};">A note from the founder</p>
            <p>First, thank you for becoming part of <em>The Cosmic Blueprint</em> community. Whether you&#39;ve just created a free account or invested in a premium report, I truly appreciate the trust you&#39;ve placed in this project.</p>
@@ -323,12 +335,29 @@ export function sendReportReadyEmail(args: {
   });
   return sendResendEmail({
     templateName: "report_ready",
-    idempotencyKey: emailKey("report_ready", args.order?.orderId ?? args.generationId ?? crypto.randomUUID(), args.reportId ?? args.reportTitle),
+    idempotencyKey: emailKey("report_ready", identity, args.reportId),
     to: args.to,
     toName: args.name,
     subject: `Your ${args.reportTitle} is ready`,
     html,
     metadata: { reportTitle: args.reportTitle, orderId: args.order?.orderId ?? null },
+  });
+}
+
+/** Only called after a verified failed-payment event, never for ordinary cancellation. */
+export function sendFailedPaymentEmail(args: {
+  to: string; name?: string; orderId: string; reportId: string; reportTitle: string;
+}) {
+  return sendResendEmail({
+    templateName: "payment_failed",
+    idempotencyKey: emailKey("payment_failed", args.orderId, args.reportId),
+    to: args.to, toName: args.name,
+    subject: `Payment unsuccessful: ${args.reportTitle}`,
+    html: wrapBrandedHtml({
+      heading: "Your payment was unsuccessful",
+      body: `<p>Dear ${escapeHtml(args.name?.trim() || "friend")},</p><p>The payment attempt for <strong>${escapeHtml(args.reportTitle)}</strong> was unsuccessful. This attempt has not unlocked your report.</p><p>Order: ${escapeHtml(args.orderId)}</p><p>You can return to your chart and try checkout again when it is available. If you have since completed payment successfully, check My Reports before trying again.</p><p>Need help? <a href="mailto:advocate@cosmicblueprint.space">advocate@cosmicblueprint.space</a></p>`,
+      ctaLabel: "Return to my chart", ctaHref: `${siteUrl()}/`,
+    }),
   });
 }
 

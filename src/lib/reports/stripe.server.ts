@@ -5,8 +5,12 @@ export function stripeSecret(): string {
   const key =
     process.env.STRIPE_SECRET_KEY ??
     process.env.SRIPE_API_SECTRET_KEY ??
-    process.env.STRIPE_API_SECRET_KEY;
+    process.env.STRIPE_API_SECRET_KEY ??
+    process.env.STRIPE_SECRET_API_KEY;
   if (!key) throw new Error("Stripe is not configured: missing STRIPE_SECRET_KEY.");
+  if (!/^(sk|rk)_(test|live)_/.test(key)) {
+    throw new Error("Secure checkout configuration needs administrator review: the saved credential is not a Stripe API key. No payment has been started.");
+  }
   return key;
 }
 

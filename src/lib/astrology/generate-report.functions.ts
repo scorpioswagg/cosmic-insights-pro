@@ -175,42 +175,28 @@ export const generateAstroReport = createServerFn({ method: "POST" })
       console.warn("[generateAstroReport] lifecycle profile sync failed", profileErr);
     }
 
-    // Fire Resend lifecycle + direct report-ready email (includes founder letter).
-    // Email failure must never fail a successfully generated report.
+    // One durable report-ready email, only after the private PDF is stored.
+    // Avoid competing lifecycle automation and direct delivery of the same report.
     if (email) {
-      const siteUrl = (process.env.SITE_URL ?? "https://mycosmicblueprint.online").replace(/\/$/, "");
       const firstName = data.chart.input.name.trim().split(/\s+/)[0] || "friend";
-      const downloadLink = `${siteUrl}/#report-${data.reportId}`;
       try {
-        const { sendResendLifecycleEvent, sendReportReadyEmail } = await import(
-          "@/lib/email/service.server"
-        );
-        const pageCount = Math.max(1, (result.markdown.match(/^#{1,3}\s/gm) ?? []).length);
-        await Promise.allSettled([
-          sendResendLifecycleEvent({
-            event: "report.ready",
-            email,
-            payload: {
-              firstName,
-              reportName: result.title,
-              orderNumber: `report-${data.reportId}-${Date.now()}`,
-              completedDate: result.generatedAt.slice(0, 10),
-              pageCount,
-              downloadLink,
-              dashboardLink: `${siteUrl}/my-reports`,
-            },
-          }),
-          sendReportReadyEmail({
-            to: email,
-            name: firstName,
-            reportId: data.reportId,
-            generationId: `${context.userId}:${data.reportId}:${result.generatedAt}`,
-            reportTitle: result.title,
-            downloadUrl: downloadLink,
-          }),
-        ]);
+        const { storeGeneratedReportPdf } = await import("@/lib/reports/pdf-storage.server");
+        const downloadLink = await storeGeneratedReportPdf({
+          userId: context.userId, report: result, chart: data.chart, partnerChart: data.partnerChart,
+        });
+        const { sendReportReadyEmail } = await import("@/lib/email/service.server");
+        const delivery = await sendReportReadyEmail({
+          to: email, name: firstName, reportId: data.reportId,
+          generationId: `${context.userId}:${data.reportId}:${result.generatedAt}`,
+          reportTitle: result.title, downloadUrl: downloadLink,
+        });
+        if (!delivery.ok) throw new Error(delivery.error);
       } catch (emailErr) {
-        console.error("[generateAstroReport] report.ready email failed", emailErr);
+        const { sendDeliveryFailureAlert } = await import("@/lib/email/service.server");
+        await sendDeliveryFailureAlert({
+          orderId: `${context.userId}:${result.generatedAt}`, reportId: data.reportId,
+          failureClass: "manual_report_ready", error: emailErr,
+        });
       }
     }
 

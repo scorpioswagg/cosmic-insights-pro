@@ -15,7 +15,6 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MyReportsRouteImport } from './routes/my-reports'
 import { Route as SynastryRouteImport } from './routes/synastry'
-import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AdminAdministratorsRouteImport } from './routes/admin.administrators'
 import { Route as AdminCheckoutRouteImport } from './routes/admin.checkout'
@@ -26,7 +25,6 @@ import { Route as ApiSendReportRouteImport } from './routes/api/send-report'
 import { Route as CheckoutCancelRouteImport } from './routes/checkout.cancel'
 import { Route as CheckoutSuccessRouteImport } from './routes/checkout.success'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
-import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as ApiWebhooksResendRouteImport } from './routes/api/webhooks/resend'
 import { Route as ApiPublicDeliveriesProcessRouteImport } from './routes/api/public/deliveries/process'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
@@ -61,12 +59,6 @@ const SynastryRoute = SynastryRouteImport.update({
   path: '/synastry',
   getParentRoute: () => rootRouteImport,
 } as any)
-const Char91DotmcpChar93ListToolsRoute =
-  Char91DotmcpChar93ListToolsRouteImport.update({
-    id: '/.mcp/list-tools',
-    path: '/.mcp/list-tools',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
   Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
     id: '/.well-known/oauth-protected-resource',
@@ -118,12 +110,6 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
-const Char91DotmcpChar93InvokeToolToolRoute =
-  Char91DotmcpChar93InvokeToolToolRouteImport.update({
-    id: '/.mcp/invoke-tool/$tool',
-    path: '/.mcp/invoke-tool/$tool',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
   id: '/api/webhooks/resend',
   path: '/api/webhooks/resend',
@@ -148,7 +134,6 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/my-reports': typeof MyReportsRoute
   '/synastry': typeof SynastryRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin/administrators': typeof AdminAdministratorsRoute
   '/admin/checkout': typeof AdminCheckoutRoute
@@ -159,7 +144,6 @@ export interface FileRoutesByFullPath {
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/api/public/deliveries/process': typeof ApiPublicDeliveriesProcessRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -171,7 +155,6 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/my-reports': typeof MyReportsRoute
   '/synastry': typeof SynastryRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin/administrators': typeof AdminAdministratorsRoute
   '/admin/checkout': typeof AdminCheckoutRoute
@@ -182,7 +165,6 @@ export interface FileRoutesByTo {
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/api/public/deliveries/process': typeof ApiPublicDeliveriesProcessRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -195,7 +177,6 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/my-reports': typeof MyReportsRoute
   '/synastry': typeof SynastryRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin/administrators': typeof AdminAdministratorsRoute
   '/admin/checkout': typeof AdminCheckoutRoute
@@ -206,7 +187,6 @@ export interface FileRoutesById {
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/api/public/deliveries/process': typeof ApiPublicDeliveriesProcessRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -220,7 +200,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/my-reports'
     | '/synastry'
-    | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/admin/administrators'
     | '/admin/checkout'
@@ -231,7 +210,6 @@ export interface FileRouteTypes {
     | '/checkout/cancel'
     | '/checkout/success'
     | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/api/webhooks/resend'
     | '/api/public/deliveries/process'
     | '/api/public/webhooks/stripe'
@@ -243,7 +221,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/my-reports'
     | '/synastry'
-    | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/admin/administrators'
     | '/admin/checkout'
@@ -254,7 +231,6 @@ export interface FileRouteTypes {
     | '/checkout/cancel'
     | '/checkout/success'
     | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/api/webhooks/resend'
     | '/api/public/deliveries/process'
     | '/api/public/webhooks/stripe'
@@ -266,7 +242,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/my-reports'
     | '/synastry'
-    | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/admin/administrators'
     | '/admin/checkout'
@@ -277,7 +252,6 @@ export interface FileRouteTypes {
     | '/checkout/cancel'
     | '/checkout/success'
     | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/api/webhooks/resend'
     | '/api/public/deliveries/process'
     | '/api/public/webhooks/stripe'
@@ -290,7 +264,6 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   MyReportsRoute: typeof MyReportsRoute
   SynastryRoute: typeof SynastryRoute
-  Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AdminAdministratorsRoute: typeof AdminAdministratorsRoute
   AdminCheckoutRoute: typeof AdminCheckoutRoute
@@ -301,7 +274,6 @@ export interface RootRouteChildren {
   CheckoutCancelRoute: typeof CheckoutCancelRoute
   CheckoutSuccessRoute: typeof CheckoutSuccessRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
-  Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
   ApiPublicDeliveriesProcessRoute: typeof ApiPublicDeliveriesProcessRoute
   ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
@@ -349,13 +321,6 @@ declare module '@tanstack/react-router' {
       path: '/synastry'
       fullPath: '/synastry'
       preLoaderRoute: typeof SynastryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.mcp/list-tools': {
-      id: '/.mcp/list-tools'
-      path: '/.mcp/list-tools'
-      fullPath: '/.mcp/list-tools'
-      preLoaderRoute: typeof Char91DotmcpChar93ListToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -428,13 +393,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/.mcp/invoke-tool/$tool': {
-      id: '/.mcp/invoke-tool/$tool'
-      path: '/.mcp/invoke-tool/$tool'
-      fullPath: '/.mcp/invoke-tool/$tool'
-      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/webhooks/resend': {
       id: '/api/webhooks/resend'
       path: '/api/webhooks/resend'
@@ -466,7 +424,6 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   MyReportsRoute: MyReportsRoute,
   SynastryRoute: SynastryRoute,
-  Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AdminAdministratorsRoute: AdminAdministratorsRoute,
@@ -478,7 +435,6 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutCancelRoute: CheckoutCancelRoute,
   CheckoutSuccessRoute: CheckoutSuccessRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
-  Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiWebhooksResendRoute: ApiWebhooksResendRoute,
   ApiPublicDeliveriesProcessRoute: ApiPublicDeliveriesProcessRoute,
   ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,

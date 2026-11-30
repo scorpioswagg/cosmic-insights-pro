@@ -21,7 +21,15 @@ export default defineTool({
     }
     return {
       content: [{ type: "text", text: JSON.stringify(report, null, 2) }],
-      structuredContent: { report },
+      structuredContent: { report: {
+        id: report.id, title: report.title, tagline: report.tagline,
+        icon: report.icon, category: report.category, adult: report.adult,
+        sections: report.sections.map((section) => section),
+        targetWords: report.targetWords, systemFraming: report.systemFraming,
+        requiresPartner: report.requiresPartner, seoTitle: report.seoTitle,
+        seoDescription: report.seoDescription, estimatedPages: report.estimatedPages,
+        readingMinutes: report.readingMinutes, difficulty: report.difficulty,
+      } },
     };
   },
 });

@@ -54,6 +54,11 @@ export const createBundleCheckout = createServerFn({ method: "POST" })
     }
 
     const stripe = getStripe();
+    const { REPORTS } = await import("@/lib/astrology/reports-catalog");
+    const definitions = bundle.reportIds.map((id) => REPORTS.find((report) => report.id === id));
+    if (definitions.some((report) => !report)) throw new Error("This gift set's report configuration needs administrator review.");
+    const { requireCheckoutCharts } = await import("./checkout-input");
+    const snapshots = requireCheckoutCharts(data.chart, data.partnerChart, definitions.some((report) => report?.requiresPartner));
     const { ensureStripePrice } = await import("./stripe.server");
     const priceId = await ensureStripePrice(stripe, {
       ...product,
@@ -90,6 +95,7 @@ export const createBundleCheckout = createServerFn({ method: "POST" })
       currency: session.currency ?? "usd",
       status: "pending",
       customer_email: email ?? null,
+      stripe_payment_intent: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null,
       metadata: { bundle_id: bundle.id, report_ids: bundle.reportIds } as never,
     }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
     if (purchaseError) {
@@ -98,7 +104,7 @@ export const createBundleCheckout = createServerFn({ method: "POST" })
     const { recordDeliveryIntents } = await import("./delivery.server");
     await recordDeliveryIntents({
       sessionId: session.id, userId: context.userId, reportIds: bundle.reportIds,
-      chart: data.chart, partnerChart: data.partnerChart ?? null,
+      chart: snapshots.chart, partnerChart: snapshots.partnerChart,
     });
     if (!session.url) throw new Error("Secure checkout is unavailable. Please try again.");
     return { url: session.url };
