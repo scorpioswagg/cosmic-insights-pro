@@ -453,7 +453,7 @@ export async function sendDeliveryFailureAlert(args: { orderId: string; reportId
     const result = await sendResendEmail({
       templateName: "delivery_failure_alert",
       idempotencyKey: emailKey(`delivery_failure_alert:${args.failureClass}`, args.deliveryId ?? args.orderId, args.reportId),
-      to: process.env.RESEND_ADMIN_EMAIL || SUPPORT_EMAIL,
+      to: SUPPORT_EMAIL,
       subject: `Delivery requires attention: ${args.reportId}`,
       html: wrapBrandedHtml({
         heading: "Delivery requires attention",
@@ -505,7 +505,7 @@ export function sendReadingBookingNotification(args: {
   });
   return sendResendEmail({
     templateName: "reading_booking_notify",
-    to: ORACLE_EMAIL,
+    to: SUPPORT_EMAIL,
     subject: `Reading request: ${args.readingType} — ${args.name}`,
     html,
     metadata: { clientEmail: args.email, readingType: args.readingType },
