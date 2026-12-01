@@ -29,13 +29,6 @@
       "when": 1794400376911,
       "tag": "0003_harden_report_email_delivery",
       "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796084300000,
-      "tag": "0004_add_stripe_test_catalog_prices",
-      "breakpoints": true
     }
   ]
 }
