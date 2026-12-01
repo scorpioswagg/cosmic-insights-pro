@@ -58,7 +58,7 @@ export const createReportCheckout = createServerFn({ method: "POST" })
     const { data: row, error } = await supabaseAdmin
       .from("report_products")
       .select(
-        "id, title, tagline, price_cents, currency, is_free, is_published, stripe_price_id, stripe_product_id",
+        "id, title, tagline, price_cents, currency, is_free, is_published, stripe_price_id, stripe_product_id, stripe_test_price_id, stripe_test_product_id",
       )
       .eq("id", data.reportId)
       .maybeSingle();
