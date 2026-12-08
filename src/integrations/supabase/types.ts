@@ -21,18 +21,19 @@ export type Database = {
           actor_id: string | null
           created_at: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           target_email: string | null
           target_report_id: string | null
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email?: string | null
           actor_id?: string | null
           created_at?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           target_email?: string | null
           target_report_id?: string | null
           target_user_id?: string | null
@@ -43,7 +44,7 @@ export type Database = {
           actor_id?: string | null
           created_at?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           target_email?: string | null
           target_report_id?: string | null
           target_user_id?: string | null
@@ -56,6 +57,7 @@ export type Database = {
           email: string
           invited_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -76,6 +78,7 @@ export type Database = {
           scope: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           id?: boolean
@@ -100,12 +103,13 @@ export type Database = {
           id: string
           idempotency_key: string
           next_attempt_at: string | null
-          payload: Json
+          payload: NonNullable<Json>
           resend_id: string | null
           status: string
           template_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -113,7 +117,7 @@ export type Database = {
           id?: string
           idempotency_key: string
           next_attempt_at?: string | null
-          payload: Json
+          payload: NonNullable<Json>
           resend_id?: string | null
           status?: string
           template_name: string
@@ -126,7 +130,7 @@ export type Database = {
           id?: string
           idempotency_key?: string
           next_attempt_at?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           resend_id?: string | null
           status?: string
           template_name?: string
@@ -141,7 +145,7 @@ export type Database = {
           error_message: string | null
           id: string
           message_id: string | null
-          metadata: Json
+          metadata: NonNullable<Json>
           pdf_url: string | null
           recipient_email: string
           recipient_name: string | null
@@ -150,13 +154,14 @@ export type Database = {
           template_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
           error_message?: string | null
           id?: string
           message_id?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           pdf_url?: string | null
           recipient_email: string
           recipient_name?: string | null
@@ -171,7 +176,7 @@ export type Database = {
           error_message?: string | null
           id?: string
           message_id?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           pdf_url?: string | null
           recipient_email?: string
           recipient_name?: string | null
@@ -188,6 +193,7 @@ export type Database = {
           name: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -208,6 +214,7 @@ export type Database = {
           updated_at: string
           welcome_message_seen: boolean
         }
+        ComputedFields: never
         Insert: {
           adult_consent?: boolean
           created_at?: string
@@ -243,6 +250,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           chart_snapshot?: Json | null
@@ -304,6 +312,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -364,10 +373,13 @@ export type Database = {
           sort_order: number
           stripe_price_id: string | null
           stripe_product_id: string | null
+          stripe_test_price_id: string | null
+          stripe_test_product_id: string | null
           tagline: string
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           adult?: boolean
           category: string
@@ -382,6 +394,8 @@ export type Database = {
           sort_order?: number
           stripe_price_id?: string | null
           stripe_product_id?: string | null
+          stripe_test_price_id?: string | null
+          stripe_test_product_id?: string | null
           tagline?: string
           title: string
           updated_at?: string
@@ -400,6 +414,8 @@ export type Database = {
           sort_order?: number
           stripe_price_id?: string | null
           stripe_product_id?: string | null
+          stripe_test_price_id?: string | null
+          stripe_test_product_id?: string | null
           tagline?: string
           title?: string
           updated_at?: string
@@ -415,7 +431,7 @@ export type Database = {
           customer_name: string | null
           email_sent_at: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           report_id: string
           status: string
           stripe_customer_id: string | null
@@ -424,6 +440,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number
           created_at?: string
@@ -432,7 +449,7 @@ export type Database = {
           customer_name?: string | null
           email_sent_at?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           report_id: string
           status?: string
           stripe_customer_id?: string | null
@@ -449,7 +466,7 @@ export type Database = {
           customer_name?: string | null
           email_sent_at?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           report_id?: string
           status?: string
           stripe_customer_id?: string | null
@@ -483,6 +500,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -517,21 +535,22 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string
           type: string
         }
         Update: {
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string
           type?: string
         }
@@ -540,7 +559,7 @@ export type Database = {
       user_generated_reports: {
         Row: {
           chart_name: string
-          chart_snapshot: Json
+          chart_snapshot: NonNullable<Json>
           created_at: string
           generated_at: string
           id: string
@@ -551,9 +570,10 @@ export type Database = {
           report_title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chart_name: string
-          chart_snapshot?: Json
+          chart_snapshot?: NonNullable<Json>
           created_at?: string
           generated_at?: string
           id?: string
@@ -566,7 +586,7 @@ export type Database = {
         }
         Update: {
           chart_name?: string
-          chart_snapshot?: Json
+          chart_snapshot?: NonNullable<Json>
           created_at?: string
           generated_at?: string
           id?: string
@@ -586,6 +606,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -614,7 +635,7 @@ export type Database = {
           id: string
           idempotency_key: string
           next_attempt_at: string | null
-          payload: Json
+          payload: NonNullable<Json>
           resend_id: string | null
           status: string
           template_name: string
@@ -628,7 +649,7 @@ export type Database = {
         }
       }
       claim_report_delivery: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           attempts: number
           chart_snapshot: Json | null
