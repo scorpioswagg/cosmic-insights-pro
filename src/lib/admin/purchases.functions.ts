@@ -277,7 +277,7 @@ export const syncStripePrices = createServerFn({ method: "POST" })
     const { data: rows, error } = await supabaseAdmin
       .from("report_products")
       .select(
-        "id, title, tagline, price_cents, currency, is_free, is_published, stripe_price_id, stripe_product_id",
+        "id, title, tagline, price_cents, currency, is_free, is_published, stripe_price_id, stripe_product_id, stripe_test_price_id, stripe_test_product_id",
       )
       .eq("is_published", true)
       .eq("is_free", false)

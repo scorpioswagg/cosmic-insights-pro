@@ -114,12 +114,12 @@ export const Route = createFileRoute("/api/webhooks/resend")({
         };
 
         const patch: {
-          metadata: Json;
+          metadata: NonNullable<Json>;
           updated_at: string;
           status?: string;
           error_message?: string | null;
         } = {
-          metadata: nextMeta as Json,
+          metadata: nextMeta as NonNullable<Json>,
           updated_at: new Date().toISOString(),
         };
         if (shouldAdvance) patch.status = nextStatus;

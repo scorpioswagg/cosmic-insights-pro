@@ -75,7 +75,7 @@ async function insertLog(row: LogInsert): Promise<string | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("email_send_log")
-    .insert({ ...row, metadata: (row.metadata ?? {}) as Json })
+    .insert({ ...row, metadata: (row.metadata ?? {}) as NonNullable<Json> })
     .select("id")
     .single();
   if (error) {
@@ -93,7 +93,7 @@ async function updateLog(id: string | null, patch: Partial<LogInsert>) {
     .from("email_send_log")
     .update({
       ...patch,
-      metadata: (patch.metadata ?? undefined) as Json | undefined,
+      metadata: (patch.metadata ?? undefined) as NonNullable<Json> | undefined,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);

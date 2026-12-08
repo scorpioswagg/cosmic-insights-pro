@@ -1,3 +1,7 @@
+# Preview type errors (December 8, 2026)
+- [x] Include existing test-price fields in bundle/admin catalog reads and narrow email JSON types to non-null values.
+- [x] Run existing email tests and confirm automatic preview diagnostics; build OK, 36/37 tests pass, with an existing support-address expectation mismatch left unchanged.
+
 # Checkout notice
 - [ ] Add secure persistent notice defaults and verified-admin settings functions.
 - [ ] Add notice display, settings controls, and report/bundle initiation gates.

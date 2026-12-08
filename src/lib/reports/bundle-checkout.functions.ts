@@ -46,7 +46,7 @@ export const createBundleCheckout = createServerFn({ method: "POST" })
     }
 
     const { data: product, error } = await supabaseAdmin.from("report_products")
-      .select("id, title, price_cents, currency, is_free, is_published, stripe_price_id, stripe_product_id")
+      .select("id, title, price_cents, currency, is_free, is_published, stripe_price_id, stripe_product_id, stripe_test_price_id, stripe_test_product_id")
       .eq("id", bundle.id).maybeSingle();
     if (error) throw new Error("We couldn't verify this bundle's catalog entry.");
     if (!product || !product.is_published || product.is_free || product.price_cents <= 0 || product.price_cents !== pricing.priceCents) {

@@ -19,7 +19,7 @@ export async function sendStableEmail(args: {
 }): Promise<OutboxResult> {
   const db = supabaseAdmin;
   const { error: insertError } = await db.from("email_outbox").upsert({
-    idempotency_key: args.key, template_name: args.template, payload: args.payload as unknown as Json,
+    idempotency_key: args.key, template_name: args.template, payload: args.payload as unknown as NonNullable<Json>,
   }, { onConflict: "idempotency_key", ignoreDuplicates: true });
   if (insertError) return { ok: false, error: "Email persistence failed; no send attempted.", logId: null };
   const { data: row, error: readError } = await db.from("email_outbox").select("*").eq("idempotency_key", args.key).single();
