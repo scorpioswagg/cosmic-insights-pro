@@ -95,8 +95,9 @@ export const createReportCheckout = createServerFn({ method: "POST" })
         success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}&report=${encodeURIComponent(row.id)}`,
         cancel_url: `${origin}/checkout/cancel?report=${encodeURIComponent(row.id)}`,
       }, { idempotencyKey: `checkout-report-${context.userId}-${data.reportId}-${data.requestId}` });
-    } catch {
-      throw new Error("We couldn't open secure checkout. Please try again. No report access has changed.");
+    } catch (err) {
+      console.error(`[checkout] Stripe session creation failed for report "${row.id}": ${(err as { type?: string }).type ?? "unknown"}`);
+      throw new Error("We couldn't open secure checkout. Please try again. No payment was taken.");
     }
 
     if (!session.url) throw new Error("Secure checkout is unavailable. Please try again.");

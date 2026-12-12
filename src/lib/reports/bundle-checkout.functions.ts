@@ -68,7 +68,9 @@ export const createBundleCheckout = createServerFn({ method: "POST" })
 
     const anchor = bundle.reportIds[0];
     if (!anchor) throw new Error("This bundle has no reports.");
-    const session = await stripe.checkout.sessions.create({
+    let session: Awaited<ReturnType<typeof stripe.checkout.sessions.create>>;
+    try {
+      session = await stripe.checkout.sessions.create({
       mode: "payment",
       allow_promotion_codes: true,
       line_items: [{ price: priceId, quantity: 1 }],
@@ -86,6 +88,10 @@ export const createBundleCheckout = createServerFn({ method: "POST" })
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}&report=${encodeURIComponent(anchor)}`,
       cancel_url: `${origin}/checkout/cancel?report=${encodeURIComponent(anchor)}`,
     }, { idempotencyKey: `checkout-bundle-${context.userId}-${bundle.id}-${data.requestId}` });
+    } catch (err) {
+      console.error(`[checkout] Stripe session creation failed for bundle "${bundle.id}": ${(err as { type?: string }).type ?? "unknown"}`);
+      throw new Error("We couldn't open secure checkout. Please try again. No payment was taken.");
+    }
 
     const { error: purchaseError } = await supabaseAdmin.from("report_purchases").upsert({
       user_id: context.userId,

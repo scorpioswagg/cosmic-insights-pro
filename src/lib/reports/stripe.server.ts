@@ -1,5 +1,9 @@
 import Stripe from "stripe";
 
+/** Customer-facing message whenever checkout cannot start for a configuration reason. */
+export const CHECKOUT_UNAVAILABLE_MESSAGE =
+  "Secure checkout is temporarily unavailable for this report. No payment was taken. Please try again later or email support@mycosmicblueprint.online.";
+
 export function stripeSecret(): string {
   // The project secret was originally saved under a misspelled name; support both.
   const key =
@@ -7,9 +11,13 @@ export function stripeSecret(): string {
     process.env.SRIPE_API_SECTRET_KEY ??
     process.env.STRIPE_API_SECRET_KEY ??
     process.env.STRIPE_SECRET_API_KEY;
-  if (!key) throw new Error("Stripe is not configured: missing STRIPE_SECRET_KEY.");
+  if (!key) {
+    console.error("[checkout] STRIPE_SECRET_KEY is not set.");
+    throw new Error(CHECKOUT_UNAVAILABLE_MESSAGE);
+  }
   if (!/^(sk|rk)_(test|live)_/.test(key)) {
-    throw new Error("Secure checkout configuration needs administrator review: the saved credential is not a Stripe API key. No payment has been started.");
+    console.error("[checkout] STRIPE_SECRET_KEY is not a Stripe API key.");
+    throw new Error(CHECKOUT_UNAVAILABLE_MESSAGE);
   }
   return key;
 }
@@ -60,18 +68,22 @@ export async function ensureStripePrice(
   const expectedProductId = testMode ? row.stripe_test_product_id : row.stripe_product_id;
 
   if (!priceId) {
-    throw new Error(
-      testMode
-        ? "This report does not have a sandbox checkout price configured yet. Please contact Cosmic Blueprint support."
-        : "This report is not configured for secure checkout yet. Please contact Cosmic Blueprint support.",
+    console.error(
+      `[checkout] Missing ${testMode ? "test-mode" : "live"} Stripe price for report "${row.id}".`,
     );
+    throw new Error(CHECKOUT_UNAVAILABLE_MESSAGE);
   }
 
   let existing: Stripe.Price;
   try {
     existing = await stripe.prices.retrieve(priceId);
-  } catch {
-    throw new Error("We couldn't verify this report's price. Please try again shortly.");
+  } catch (err) {
+    const e = err as { type?: string; code?: string; message?: string };
+    // Details stay in server logs; customers get a calm, actionable message.
+    console.error(
+      `[checkout] Stripe price lookup failed for report "${row.id}": ${e.type ?? "unknown"} ${e.code ?? ""}`,
+    );
+    throw new Error(CHECKOUT_UNAVAILABLE_MESSAGE);
   }
 
   const productId =
@@ -83,9 +95,8 @@ export async function ensureStripePrice(
     existing.currency.toLowerCase() !== row.currency.toLowerCase() ||
     (expectedProductId && expectedProductId !== productId)
   ) {
-    throw new Error(
-      "This report's checkout price needs review. No payment has been started.",
-    );
+    console.error(`[checkout] Stripe price for report "${row.id}" does not match the catalog.`);
+    throw new Error(CHECKOUT_UNAVAILABLE_MESSAGE);
   }
 
   return existing.id;
