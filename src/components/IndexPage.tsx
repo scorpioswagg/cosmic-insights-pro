@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { BirthForm } from "@/components/astrology/BirthForm";
 import { ChartWheel } from "@/components/astrology/ChartWheel";
 import { PlacementsTable } from "@/components/astrology/PlacementsTable";
-import { ReportsPanel } from "@/components/astrology/ReportsPanel";
 import { CosmicSnapshot } from "@/components/astrology/CosmicSnapshot";
 import { SampleReader } from "@/components/astrology/SampleReader";
 import { Starfield } from "@/components/Starfield";
@@ -13,6 +12,13 @@ import { WelcomeModal } from "@/components/WelcomeModal";
 import type { BirthInput, ChartCalculation } from "@/lib/astrology/types";
 import { analyticsEvent } from "@/lib/analytics";
 import { CatalogSection } from "@/components/CatalogSection";
+
+// The report library is needed only after a chart exists. Keeping it out of the
+// initial route avoids loading generation, checkout, and PDF code before first paint.
+const ReportsPanel = lazy(async () => {
+  const module = await import("@/components/astrology/ReportsPanel");
+  return { default: module.ReportsPanel };
+});
 
 export function IndexPage() {
   const [chart, setChart] = useState<ChartCalculation | null>(null);
@@ -279,7 +285,11 @@ export function IndexPage() {
               </div>
             )}
             <CosmicSnapshot chart={chart} isAuthed={!!user} onSignIn={handleGoogleSignIn} />
-            <div id="reports"><ReportsPanel chart={chart} partnerChart={partnerChart} /></div>
+            <div id="reports">
+              <Suspense fallback={<p className="py-8 text-center text-sm text-muted-foreground">Loading your report library…</p>}>
+                <ReportsPanel chart={chart} partnerChart={partnerChart} />
+              </Suspense>
+            </div>
           </section>
         )}
 

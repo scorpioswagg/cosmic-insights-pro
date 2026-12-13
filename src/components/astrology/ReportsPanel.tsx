@@ -14,7 +14,6 @@ import { createReportCheckout, getMyAccess } from "@/lib/reports/checkout.functi
 import { createBundleCheckout } from "@/lib/reports/bundle-checkout.functions";
 import { GIFT_BUNDLES, bundlePricing } from "@/lib/reports/bundles";
 import { formatPrice } from "@/lib/reports/pricing";
-import { downloadLuxuryReportPdf } from "@/lib/astrology/luxury-pdf";
 import { analyticsEvent } from "@/lib/analytics";
 import { CheckoutNotice, useCheckoutNotice } from "@/components/CheckoutNotice";
 import { Button } from "@/components/ui/button";
@@ -226,8 +225,9 @@ export function ReportsPanel({
     URL.revokeObjectURL(url);
   }
 
-  function downloadReportPdf(r: GeneratedReport) {
+  async function downloadReportPdf(r: GeneratedReport) {
     analyticsEvent("Report PDF Downloaded", { format: "pdf" });
+    const { downloadLuxuryReportPdf } = await import("@/lib/astrology/luxury-pdf");
     downloadLuxuryReportPdf(r, chart, partnerChart);
   }
 
@@ -477,7 +477,7 @@ export function ReportsPanel({
                       <>
                         <button
                           type="button"
-                          onClick={() => downloadReportPdf(reports[r.id])}
+                          onClick={() => void downloadReportPdf(reports[r.id])}
                           className="text-xs uppercase tracking-widest px-3 py-1.5 rounded-md border border-gold/50 text-gold hover:bg-gold/10"
                         >
                           Download PDF
@@ -509,7 +509,7 @@ export function ReportsPanel({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => downloadReportPdf(active)}
+                onClick={() => void downloadReportPdf(active)}
                 className="text-xs uppercase tracking-widest px-3 py-1.5 rounded-md border border-gold/50 text-gold hover:bg-gold/10"
               >
                 Download PDF
