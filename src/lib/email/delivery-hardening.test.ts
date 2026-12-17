@@ -55,7 +55,7 @@ describe("durable email sending", () => {
     await sendReportReadyEmail({ ...receipt, downloadUrl: "https://example.test/private-link", order: { orderId: "purchase-1", amount: "$99.00", date: "November 11" } });
     for (const { payload } of fixture.sends) {
       expect(payload.html).toContain("Alex &amp; River");
-      expect(payload.html).toContain("mailto:oracle@mycosmicblueprint.online");
+      expect(payload.html).toContain(`mailto:${SUPPORT_EMAIL}`);
     }
     expect(fixture.sends[1].payload.html).toContain("active for 7 days");
   });

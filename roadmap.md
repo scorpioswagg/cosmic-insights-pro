@@ -1,3 +1,10 @@
+# Launch verification (December 17, 2026)
+- [x] Check preview and public homepage, chart calculation, report library, and current basic security scan.
+- [x] Check live Stripe key without charges; Stripe rejects the configured key as invalid.
+- [ ] Remove unsupported tracking requests and align the existing email test with the current support contact; rerun tests and page checks.
+- [ ] Verify sign-in pages and protected access; commit verified fixes and request publishing.
+- [ ] Verify checkout and purchase-to-email/download end to end after the owner supplies a working live Stripe key and an authorized test purchase.
+
 # Homepage LCP (December 13, 2026)
 - [x] Confirm the worst page and LCP element from real-visitor metrics and a production diagnostic.
 - [x] Keep report-only and PDF code out of the initial homepage load without changing catalog or checkout behavior.
