@@ -5,7 +5,7 @@
 - [x] Removed unsupported Vercel tracking calls; retained existing Google and Lovable analytics.
 - [x] Existing email test matches the current support contact; all 37 email/webhook tests pass and automatic build is OK.
 - [x] Academy checked; Resend reports the sending domain verified; live Stripe webhook endpoints are registered and enabled.
-- [ ] Request publishing of the saved fixes and replacement key after a fresh basic security check.
+- [x] Publishing requested for the saved fixes and replacement key after a fresh basic security check; deployment completion is not yet confirmed.
 - [ ] Verify a completed purchase, signed webhook fulfillment, generated report, email receipt, and PDF download; waits on an owner-authorized paid purchase.
 - [ ] Enable gift-set sales; waits on approved bundle catalog entries and matching Stripe prices (no published bundle entries exist).
 - [ ] Reconcile three enabled Stripe webhook registrations and verify the saved signing secret against real delivery; waits on a controlled completed purchase or owner review.
