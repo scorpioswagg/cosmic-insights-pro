@@ -1,36 +1,16 @@
-# Launch verification (December 17, 2026)
-- [x] Check preview and public homepage, chart calculation, report library, and current basic security scan.
-- [x] Check live Stripe key without charges; Stripe rejects the configured key as invalid.
-- [ ] Remove unsupported tracking requests and align the existing email test with the current support contact; rerun tests and page checks.
-- [ ] Verify sign-in pages and protected access; commit verified fixes and request publishing.
-- [ ] Verify checkout and purchase-to-email/download end to end after the owner supplies a working live Stripe key and an authorized test purchase.
+# Launch verification
+- [x] Preview and public homepage, chart calculation, and report library checked in a browser.
+- [x] Owner replaced the invalid Stripe key; Stripe accepted it and all 192 published paid reports matched active live prices.
+- [x] One live checkout opened from the signed-in report page without submitting payment; existing purchased report was visible.
+- [x] Removed unsupported Vercel tracking calls; retained existing Google and Lovable analytics.
+- [x] Existing email test matches the current support contact; all 37 email/webhook tests pass and automatic build is OK.
+- [x] Academy checked; Resend reports the sending domain verified; live Stripe webhook endpoints are registered and enabled.
+- [ ] Request publishing of the saved fixes and replacement key after a fresh basic security check.
+- [ ] Verify a completed purchase, signed webhook fulfillment, generated report, email receipt, and PDF download; waits on an owner-authorized paid purchase.
+- [ ] Enable gift-set sales; waits on approved bundle catalog entries and matching Stripe prices (no published bundle entries exist).
+- [ ] Reconcile three enabled Stripe webhook registrations and verify the saved signing secret against real delivery; waits on a controlled completed purchase or owner review.
 
-# Homepage LCP (December 13, 2026)
-- [x] Confirm the worst page and LCP element from real-visitor metrics and a production diagnostic.
-- [x] Keep report-only and PDF code out of the initial homepage load without changing catalog or checkout behavior.
-- [x] Verify the homepage, chart-to-report flow, and deferred loading; inspect automatic build diagnostics and commit without publishing.
-
-# Preview type errors (December 8, 2026)
-- [x] Include existing test-price fields in bundle/admin catalog reads and narrow email JSON types to non-null values.
-- [x] Run existing email tests and confirm automatic preview diagnostics; build OK, 36/37 tests pass, with an existing support-address expectation mismatch left unchanged.
-
-# Checkout notice
-- [ ] Add secure persistent notice defaults and verified-admin settings functions.
-- [ ] Add notice display, settings controls, and report/bundle initiation gates.
-- [ ] Test rules and verify admin save/read-back and customer checkout blocking without Stripe operations.
-- [ ] Report changed files, migration status, and production activation steps; do not publish.
-
-# Approved production delivery hardening
-- [ ] Persist stable email keys, immutable retry payloads, customer names, and safe retry claims.
-- [ ] Add support details, deduplicated failure alerts, and verified-admin delivery visibility.
-- [ ] Run delivery/email and webhook tests; inspect automatic build diagnostics and verify admin view without payments.
-- [ ] Document migration, verification limits, and manual review steps; commit without publishing.
-
-# Complete checkout and delivery repair (uploaded November 30 brief)
-- [ ] Repair current compile blocker and verify automatic production diagnostics.
-- [ ] Repair payment-event handling and success-page verification; preserve catalog IDs, prices, discounts, free admin access, and checkout pause.
-- [ ] Validate required chart inputs before checkout and provide customer-owned fresh PDF links.
-- [ ] Harden failed-payment/ready email identity, stable retry keys, and status handling; preserve existing sender configuration.
-- [ ] Add and run focused checkout/delivery regression tests and inspect ordinary-user desktop/mobile behavior.
-- [ ] Reconcile actual Stripe mappings and verify test-mode payment, report, email, and download end to end (requires verified Stripe test access and test inbox).
-- [ ] Write A–H audit with exact evidence, blockers, changed files, migration status, and production readiness; no publishing.
+# Verification limits
+- No card details entered, no payment submitted, and no email sent during these checks.
+- New-account Google/Apple sign-in, adult/partner report generation, bulk PDFs, and full paid report writing were not exercised.
+- The basic security scan does not replace a deep code security audit.
