@@ -210,6 +210,7 @@ export type Database = {
         Row: {
           adult_consent: boolean
           created_at: string
+          default_birth_profile_id: string | null
           id: string
           updated_at: string
           welcome_message_seen: boolean
@@ -218,6 +219,7 @@ export type Database = {
         Insert: {
           adult_consent?: boolean
           created_at?: string
+          default_birth_profile_id?: string | null
           id: string
           updated_at?: string
           welcome_message_seen?: boolean
@@ -225,11 +227,20 @@ export type Database = {
         Update: {
           adult_consent?: boolean
           created_at?: string
+          default_birth_profile_id?: string | null
           id?: string
           updated_at?: string
           welcome_message_seen?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_default_birth_profile_id_fkey"
+            columns: ["default_birth_profile_id"]
+            isOneToOne: false
+            referencedRelation: "saved_birth_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       report_deliveries: {
         Row: {

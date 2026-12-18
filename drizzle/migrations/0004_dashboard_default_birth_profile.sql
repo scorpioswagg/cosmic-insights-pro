@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN default_birth_profile_id uuid REFERENCES public.saved_birth_profiles(id) ON DELETE SET NULL;
+CREATE INDEX profiles_default_birth_profile_idx ON public.profiles(default_birth_profile_id);

@@ -14,3 +14,8 @@
 - No card details entered, no payment submitted, and no email sent during these checks.
 - New-account Google/Apple sign-in, adult/partner report generation, bulk PDFs, and full paid report writing were not exercised.
 - The basic security scan does not replace a deep code security audit.
+
+# Personal dashboard
+- [ ] Add profile selection, editing, and a persistent default without duplicating birth records.
+- [ ] Add real Swiss Ephemeris daily snapshot and twelve documented reflective meters.
+- [ ] Test scoring, signed-in dashboard, profile changes, uncertainty, and mobile layout.
