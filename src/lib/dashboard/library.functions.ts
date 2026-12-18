@@ -74,6 +74,44 @@ export const listSavedBirthProfiles = createServerFn({ method: "GET" })
     return (data ?? []) as SavedBirthProfile[];
   });
 
+/** Get the user's default birth profile id (if any). */
+export const getDefaultBirthProfileId = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("profiles")
+      .select("default_birth_profile_id")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data?.default_birth_profile_id as string | null) ?? null;
+  });
+
+/** Set (or clear) the user's default birth profile. */
+export const setDefaultBirthProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ id: z.string().uuid().nullable() }).parse(unwrap(input)),
+  )
+  .handler(async ({ data, context }) => {
+    if (data.id) {
+      const { data: owned, error: ownErr } = await context.supabase
+        .from("saved_birth_profiles")
+        .select("id")
+        .eq("id", data.id)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (ownErr) throw new Error(ownErr.message);
+      if (!owned) throw new Error("Profile not found or not owned by you.");
+    }
+    const { error } = await context.supabase
+      .from("profiles")
+      .update({ default_birth_profile_id: data.id })
+      .eq("id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true as const, default_birth_profile_id: data.id };
+  });
+
 /** Upsert a birth person by user + name + date + time. */
 export const saveBirthProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
