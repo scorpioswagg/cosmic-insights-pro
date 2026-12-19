@@ -362,6 +362,64 @@ function buildLuxuryReportDoc(
     writeText(chart.input.name + "  ·  " + partnerChart.input.name, 11, { color: GOLD, align: "center", gap: 4 });
   }
 
+  const cleanInlineMarkdown = (value: string) => normalizePdfText(value
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "$1")
+    .replace(/(?<!_)_([^_]+)_(?!_)/g, "$1")
+    .replace(/\\([\\|])/g, "$1")
+    .trim());
+
+  const parseTableCells = (line: string) => {
+    const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+    return trimmed.split(/(?<!\\)\|/).map((cell) => cleanInlineMarkdown(cell.replace(/\\\|/g, "|")));
+  };
+
+  const isTableDivider = (line: string) =>
+    /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+
+  const drawMarkdownTable = (rows: string[][]) => {
+    if (!rows.length) return;
+    const columnCount = Math.max(1, ...rows.map((row) => row.length));
+    const colWidth = maxW / columnCount;
+    const padding = 6;
+    const fontSize = 8.5;
+    const lineHeight = 11;
+    const normalizedRows = rows.map((row) =>
+      Array.from({ length: columnCount }, (_, index) => cleanInlineMarkdown(row[index] ?? "")),
+    );
+    normalizedRows.forEach((row, rowIndex) => {
+      doc.setFont("helvetica", rowIndex === 0 ? "bold" : "normal");
+      doc.setFontSize(fontSize);
+      const wrapped = row.map((cell) =>
+        doc.splitTextToSize(cell || " ", Math.max(24, colWidth - padding * 2)) as string[],
+      );
+      const rowHeight = Math.max(24, ...wrapped.map((lines) => lines.length * lineHeight + padding * 2));
+      if (y + rowHeight > pageH - margin - 40) newPage();
+      if (rowIndex === 0) {
+        setFill([245, 239, 222]);
+        doc.rect(margin, y, maxW, rowHeight, "F");
+      }
+      setDraw([218, 210, 192]);
+      doc.setLineWidth(0.45);
+      doc.rect(margin, y, maxW, rowHeight, "S");
+      for (let col = 0; col < columnCount; col++) {
+        const cellX = margin + col * colWidth;
+        if (col > 0) doc.line(cellX, y, cellX, y + rowHeight);
+        doc.setFont("helvetica", rowIndex === 0 ? "bold" : "normal");
+        doc.setFontSize(fontSize);
+        setColor(rowIndex === 0 ? INK : BODY);
+        wrapped[col].forEach((line, lineIndex) => {
+          doc.text(line, cellX + padding, y + padding + fontSize + lineIndex * lineHeight);
+        });
+      }
+      y += rowHeight;
+    });
+    y += 8;
+  };
+
   // Strip legacy founder letter from markdown (now email-only)
   let bodyMarkdown = report.markdown;
   {
@@ -375,37 +433,74 @@ function buildLuxuryReportDoc(
   newPage();
   writeText("Your Reading", 22, { bold: true, color: GOLD, align: "center", gap: 8 });
   hr();
-  const mdLines = bodyMarkdown.split("\n");
+  const mdLines = bodyMarkdown.replace(/\r\n?/g, "\n").split("\n");
   for (let i = 0; i < mdLines.length; i++) {
     const line = mdLines[i];
-    if (!line.trim()) { y += 6; continue; }
+    if (!line.trim()) { y += 5; continue; }
+
+    if (line.includes("|") && i + 1 < mdLines.length && isTableDivider(mdLines[i + 1])) {
+      const rows: string[][] = [parseTableCells(line)];
+      i += 2;
+      while (i < mdLines.length && mdLines[i].trim() && mdLines[i].includes("|")) {
+        rows.push(parseTableCells(mdLines[i]));
+        i += 1;
+      }
+      i -= 1;
+      drawMarkdownTable(rows);
+      continue;
+    }
+
     if (line.startsWith("## ")) {
-      const title = line.slice(3).trim();
+      const title = cleanInlineMarkdown(line.slice(3));
       if (title === "Letter from the Founder" || title === "Your Natal Chart" || title === "Natal Charts" || title.startsWith("Natal Snapshot")) continue;
       chapterIndex += 1;
-      newPage();
-      writeText(`Chapter ${String(chapterIndex).padStart(2, "0")}`, 10, { italic: true, color: GOLD, align: "center", gap: 4 });
-      writeText("*", 14, { color: GOLD_SOFT, align: "center", gap: 8 });
-      writeText(title, 22, { bold: true, color: INK, align: "center", gap: 10 });
+      if (y > margin + 8) newPage();
+      writeText("Chapter " + String(chapterIndex).padStart(2, "0"), 9, { italic: true, color: GOLD, align: "center", gap: 3 });
+      writeText("*", 12, { color: GOLD_SOFT, align: "center", gap: 5 });
+      writeText(title, 20, { bold: true, color: INK, align: "center", gap: 8 });
       hr();
       continue;
     }
-    if (line.startsWith("### ")) { y += 6; writeText(line.slice(4), 14, { bold: true, color: GOLD, gap: 6 }); continue; }
-    if (/^\s*[-*]\s+/.test(line)) {
-      const clean = line.replace(/^\s*[-*]\s+/, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*(.+?)\*/g, "$1");
-      writeText(`\u2022  ${clean}`, 11, { color: BODY, gap: 2 });
-      continue;
-    }
-    if (line.startsWith("> ")) {
-      const buf: string[] = [line.slice(2)];
-      while (i + 1 < mdLines.length && mdLines[i + 1].startsWith("> ")) { i += 1; buf.push(mdLines[i].slice(2)); }
-      calloutBox("Reflection", buf.join(" ").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*(.+?)\*/g, "$1"));
-      continue;
-    }
-    const clean = line.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*(.+?)\*/g, "$1");
-    writeText(clean, 10.5, { color: BODY, maxWidth: maxW });
-  }
 
+    if (line.startsWith("### ")) {
+      ensureSpace(34);
+      writeText(cleanInlineMarkdown(line.slice(4)), 13, { bold: true, color: GOLD, gap: 5 });
+      continue;
+    }
+
+    if (/^\s*[-*]\s+/.test(line)) {
+      const clean = cleanInlineMarkdown(line.replace(/^\s*[-*]\s+/, ""));
+      writeText("•  " + clean, 10.5, { color: BODY, gap: 2, maxWidth: maxW - 12, x: margin + 12 });
+      continue;
+    }
+
+    if (line.startsWith("> ")) {
+      const buf: string[] = [cleanInlineMarkdown(line.slice(2))];
+      while (i + 1 < mdLines.length && mdLines[i + 1].startsWith("> ")) {
+        i += 1;
+        buf.push(cleanInlineMarkdown(mdLines[i].slice(2)));
+      }
+      calloutBox("Reflection", buf.join(" "));
+      continue;
+    }
+
+    if (/^\s*[-*_]{3,}\s*$/.test(line)) {
+      hr();
+      continue;
+    }
+
+    const paragraph = [cleanInlineMarkdown(line)];
+    while (
+      i + 1 < mdLines.length &&
+      mdLines[i + 1].trim() &&
+      !/^(#{1,3}\s|>\s|\s*[-*]\s+)/.test(mdLines[i + 1]) &&
+      !(mdLines[i + 1].includes("|") && i + 2 < mdLines.length && isTableDivider(mdLines[i + 2]))
+    ) {
+      i += 1;
+      paragraph.push(cleanInlineMarkdown(mdLines[i]));
+    }
+    writeText(paragraph.join(" "), 10.5, { color: BODY, maxWidth: maxW, gap: 7 });
+  }
   y += 20;
   ensureSpace(60);
   writeText("*  *  *", 16, { color: GOLD, align: "center", gap: 8 });
