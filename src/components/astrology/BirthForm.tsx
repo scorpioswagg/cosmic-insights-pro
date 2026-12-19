@@ -153,7 +153,7 @@ export function BirthForm({
       const input: BirthInput = {
         name: name.trim(),
         date, time,
-        place: `${picked.name}${picked.admin1 ? ", " + picked.admin1 : ""}, ${picked.country}`,
+        place: `${picked.name}${picked.admin1 ? ", " + picked.admin1 : ""}${picked.country ? ", " + picked.country : ""}`,
         latitude: picked.latitude,
         longitude: picked.longitude,
         timezone: tz,
@@ -242,24 +242,24 @@ export function BirthForm({
 
       <Field label="Birth Date (Month / Day / Year)">
         <div className="grid grid-cols-3 gap-2">
-          <input value={month} onChange={(e) => setMonth(e.target.value.replace(/\\D/g, "").slice(0, 2))}
+          <input aria-label="Birth month" value={month} onChange={(e) => setMonth(e.target.value.replace(/\D/g, "").slice(0, 2))}
             inputMode="numeric" placeholder="MM" maxLength={2} className="cosmic-input text-center" />
-          <input value={day} onChange={(e) => setDay(e.target.value.replace(/\\D/g, "").slice(0, 2))}
+          <input aria-label="Birth day" value={day} onChange={(e) => setDay(e.target.value.replace(/\D/g, "").slice(0, 2))}
             inputMode="numeric" placeholder="DD" maxLength={2} className="cosmic-input text-center" />
-          <input value={year} onChange={(e) => setYear(e.target.value.replace(/\\D/g, "").slice(0, 4))}
+          <input aria-label="Birth year" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))}
             inputMode="numeric" placeholder="YYYY" maxLength={4} className="cosmic-input text-center" />
         </div>
       </Field>
 
       <Field label="Birth Time (Hour / Minute / AM-PM)">
         <div className="grid grid-cols-[1fr_1fr_1.2fr] gap-2">
-          <input value={timeUnknown ? "" : hour} disabled={timeUnknown}
-            onChange={(e) => setHour(e.target.value.replace(/\\D/g, "").slice(0, 2))}
+          <input aria-label="Birth hour" value={timeUnknown ? "" : hour} disabled={timeUnknown}
+            onChange={(e) => setHour(e.target.value.replace(/\D/g, "").slice(0, 2))}
             inputMode="numeric" placeholder="HH" maxLength={2} className="cosmic-input text-center disabled:opacity-40" />
-          <input value={timeUnknown ? "" : minute} disabled={timeUnknown}
-            onChange={(e) => setMinute(e.target.value.replace(/\\D/g, "").slice(0, 2))}
+          <input aria-label="Birth minute" value={timeUnknown ? "" : minute} disabled={timeUnknown}
+            onChange={(e) => setMinute(e.target.value.replace(/\D/g, "").slice(0, 2))}
             inputMode="numeric" placeholder="MM" maxLength={2} className="cosmic-input text-center disabled:opacity-40" />
-          <select value={meridiem} disabled={timeUnknown}
+          <select aria-label="Birth AM or PM" value={meridiem} disabled={timeUnknown}
             onChange={(e) => setMeridiem(e.target.value as "AM" | "PM")}
             className="cosmic-input text-center disabled:opacity-40">
             <option value="AM">AM</option>
@@ -286,7 +286,7 @@ export function BirthForm({
 
       <Field label="Birthplace">
         <div className="flex gap-2">
-          <input value={place} onChange={(e) => { setPlace(e.target.value); setPicked(null); }}
+          <input aria-label="Birthplace" value={place} onChange={(e) => { setPlace(e.target.value); setPicked(null); }}
             placeholder="City, region, country" className="cosmic-input flex-1" />
           <button type="button" onClick={searchPlace} disabled={searching}
             className="px-4 rounded-lg bg-gold text-primary-foreground font-medium text-sm disabled:opacity-50">

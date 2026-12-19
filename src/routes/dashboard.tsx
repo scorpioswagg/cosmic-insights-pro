@@ -7,17 +7,20 @@ import {
   listSavedBirthProfiles,
   listMyGeneratedReports,
   deleteBirthProfile,
+  saveBirthProfile,
+  updateBirthProfile,
   deleteGeneratedReport,
   getDefaultBirthProfileId,
   setDefaultBirthProfile,
   type SavedBirthProfile,
   type SavedGeneratedReport,
 } from "@/lib/dashboard/library.functions";
-import { buildCosmicMeters, moonPhase, type CosmicMeter } from "@/lib/dashboard/cosmic-meters";
+import { buildCosmicMeters, moonPhase, currentSkyInput, METER_METHOD, type CosmicMeter } from "@/lib/dashboard/cosmic-meters";
 import { calculateChart } from "@/lib/astrology/swisseph-client";
 import { tzOffsetHoursFor } from "@/lib/astrology/timezone";
 import { downloadLuxuryReportPdf } from "@/lib/astrology/luxury-pdf";
-import type { ChartCalculation, BodyPosition } from "@/lib/astrology/types";
+import { BirthForm } from "@/components/astrology/BirthForm";
+import type { BirthInput, ChartCalculation, BodyPosition } from "@/lib/astrology/types";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/dashboard")({
@@ -31,6 +34,10 @@ export const Route = createFileRoute("/dashboard")({
         content:
           "Your personal Cosmic Meters, daily outlook, saved birth charts, and every report you have generated.",
       },
+      { property: "og:title", content: "My Dashboard — Cosmic Blueprint" },
+      { property: "og:description", content: "Private saved birth profiles, daily sky insights, and evidence-based Cosmic Meters." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   errorComponent: ({ error, reset }) => {
@@ -98,11 +105,14 @@ function MeterCard({ meter }: { meter: CosmicMeter }) {
           {meter.uncertainty}
         </p>
       )}
+      {meter.natalEvidence.map((e) => <p key={e} className="text-xs text-gold/80">{e}</p>)}
       {meter.evidence.slice(0, 2).map((e, i) => (
         <p key={i} className="text-[10px] text-muted-foreground/80 leading-snug">
           {e.description}
         </p>
       ))}
+      {meter.evidence.length === 0 && <p className="text-xs text-muted-foreground">{score === null ? "Not enough reliable chart data for this meter." : "No close scoring aspects today; neutral baseline of 50."}</p>}
+      {meter.evidence.length > 2 && <details className="text-xs text-muted-foreground"><summary className="cursor-pointer text-gold">All planetary evidence</summary>{meter.evidence.map((e, i) => <p key={i} className="mt-2">{e.description}</p>)}</details>}
       <p className="text-[11px] text-muted-foreground/70 italic mt-auto">{meter.prompt}</p>
     </div>
   );
@@ -116,6 +126,11 @@ function DashboardPage() {
   const runSetDefault = useServerFn(setDefaultBirthProfile);
   const runDeleteProfile = useServerFn(deleteBirthProfile);
   const runDeleteReport = useServerFn(deleteGeneratedReport);
+  const runSaveProfile = useServerFn(saveBirthProfile);
+  const runUpdateProfile = useServerFn(updateBirthProfile);
+  const [editor, setEditor] = useState<{ profile: SavedBirthProfile | null } | null>(null);
+  const [refreshSky, setRefreshSky] = useState(0);
+  const [skyAsOf, setSkyAsOf] = useState<string | null>(null);
   const [preview, setPreview] = useState<SavedGeneratedReport | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [meters, setMeters] = useState<CosmicMeter[] | null>(null);
@@ -123,19 +138,19 @@ function DashboardPage() {
   const [metersLoading, setMetersLoading] = useState(false);
   const [metersError, setMetersError] = useState<string | null>(null);
 
-  const { data: profiles, isLoading: profilesLoading } = useQuery({
+  const { data: profiles, isLoading: profilesLoading, error: profilesError } = useQuery({
     queryKey: ["saved-birth-profiles"],
     queryFn: () => fetchProfiles(),
     retry: false,
   });
 
-  const { data: defaultId } = useQuery({
+  const { data: defaultId, isLoading: defaultLoading, error: defaultError } = useQuery({
     queryKey: ["default-birth-profile-id"],
     queryFn: () => fetchDefaultId(),
     retry: false,
   });
 
-  const { data: reports, isLoading: reportsLoading } = useQuery({
+  const { data: reports, isLoading: reportsLoading, error: reportsError } = useQuery({
     queryKey: ["my-generated-reports"],
     queryFn: () => fetchReports(),
     retry: false,
@@ -143,14 +158,15 @@ function DashboardPage() {
 
   // Prefer explicit selection → default → first profile
   useEffect(() => {
-    if (!profiles?.length) return;
+    if (defaultLoading) return;
+    if (!profiles?.length) { setSelectedId(null); return; }
     if (selectedId && profiles.some((p) => p.id === selectedId)) return;
     if (defaultId && profiles.some((p) => p.id === defaultId)) {
       setSelectedId(defaultId);
       return;
     }
-    setSelectedId(profiles[0].id);
-  }, [profiles, defaultId, selectedId]);
+    setSelectedId(profiles[0]?.id ?? null);
+  }, [profiles, defaultId, defaultLoading, selectedId]);
 
   const selectedProfile = useMemo(
     () => profiles?.find((p) => p.id === selectedId) ?? null,
@@ -164,8 +180,13 @@ function DashboardPage() {
       if (!selectedProfile) {
         setMeters(null);
         setTransitBodies(null);
+        setMetersLoading(false);
+        setMetersError(null);
+        setSkyAsOf(null);
         return;
       }
+      setMeters(null);
+      setTransitBodies(null);
       setMetersLoading(true);
       setMetersError(null);
       try {
@@ -186,26 +207,7 @@ function DashboardPage() {
         });
 
         const now = new Date();
-        const yyyy = now.getFullYear();
-        const mm = String(now.getMonth() + 1).padStart(2, "0");
-        const dd = String(now.getDate()).padStart(2, "0");
-        const hh = String(now.getHours()).padStart(2, "0");
-        const mi = String(now.getMinutes()).padStart(2, "0");
-        const todayDate = `${yyyy}-${mm}-${dd}`;
-        const todayTime = `${hh}:${mi}`;
-        // Use the birth place timezone for consistent transit calculation
-        const transitOffset = tzOffsetHoursFor(`${todayDate}T${todayTime}`, tz);
-        const transitChart = await calculateChart({
-          name: "Current Sky",
-          date: todayDate,
-          time: todayTime,
-          place: p.place,
-          latitude: p.latitude,
-          longitude: p.longitude,
-          timezone: tz,
-          tzOffsetHours: transitOffset,
-          timeUnknown: false,
-        });
+        const transitChart = await calculateChart(currentSkyInput(natal.input, now));
 
         if (cancelled) return;
         const transitList = transitChart.bodies.filter((b) =>
@@ -213,6 +215,7 @@ function DashboardPage() {
             b.name,
           ),
         );
+        setSkyAsOf(now.toISOString());
         setTransitBodies(transitList);
         setMeters(buildCosmicMeters(natal, transitList));
       } catch (e) {
@@ -229,11 +232,30 @@ function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedProfile]);
+  }, [selectedProfile, refreshSky]);
 
   const phase = useMemo(() => (transitBodies ? moonPhase(transitBodies) : null), [transitBodies]);
   const sunNow = transitBodies?.find((b) => b.name === "Sun");
   const moonNow = transitBodies?.find((b) => b.name === "Moon");
+
+  const editorSeed = useMemo<BirthInput | null>(() => {
+    const p = editor?.profile;
+    return p ? { name: p.name, date: p.date, time: p.time, place: p.place, latitude: p.latitude, longitude: p.longitude, timezone: p.timezone, timeUnknown: p.time_unknown, tzOffsetHours: 0 } : null;
+  }, [editor]);
+
+  const saveProfileMut = useMutation({
+    mutationFn: (input: BirthInput) => editor?.profile
+      ? runUpdateProfile({ data: { ...input, id: editor.profile.id } })
+      : runSaveProfile({ data: input }),
+    onSuccess: (profile) => {
+      setSelectedId(profile.id);
+      setEditor(null);
+      toast.success("Birth profile saved");
+      qc.invalidateQueries({ queryKey: ["saved-birth-profiles"] });
+      qc.invalidateQueries({ queryKey: ["default-birth-profile-id"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const setDefaultMut = useMutation({
     mutationFn: (id: string | null) => runSetDefault({ data: { id } }),
@@ -336,6 +358,19 @@ function DashboardPage() {
         </Link>
       </div>
 
+      {profilesError && <div role="alert" className="mb-6 glass rounded-xl p-4 space-y-3">
+        <p>{profilesError.message.startsWith("Unauthorized") ? "Sign in to see your private birth profiles and Cosmic Meters." : "We could not load your saved birth profiles. Please try again."}</p>
+        <Link to="/"><Button variant="outline">Go to home to sign in</Button></Link>
+        <Button variant="outline" onClick={() => { void qc.invalidateQueries({ queryKey: ["saved-birth-profiles"] }); void qc.invalidateQueries({ queryKey: ["default-birth-profile-id"] }); }}>Retry profiles</Button>
+      </div>}
+      {defaultError && !profilesError && <p role="alert" className="mb-4 text-sm text-destructive">Your default profile could not be loaded. Try reloading this page.</p>}
+      {!profilesLoading && !profilesError && <div className="mb-6"><Button onClick={() => { saveProfileMut.reset(); setEditor({ profile: null }); }}>Add birth profile</Button></div>}
+      {editor && <section aria-label="Birth profile editor" className="mb-8">
+        <BirthForm key={editor.profile?.id ?? "new"} seed={editorSeed} isAuthed title={editor.profile ? "Edit birth profile" : "Add birth profile"} submitLabel="Save birth profile" hideGuide busy={saveProfileMut.isPending} onSubmit={(input) => saveProfileMut.mutate(input)} />
+        {saveProfileMut.error && <p role="alert" className="mt-2 text-sm text-destructive">{saveProfileMut.error.message}</p>}
+        <Button className="mt-3" variant="outline" disabled={saveProfileMut.isPending} onClick={() => setEditor(null)}>Cancel editing</Button>
+      </section>}
+
       {/* Profile selector */}
       <section className="mb-8 space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -344,10 +379,9 @@ function DashboardPage() {
             {profilesLoading ? "Loading…" : `${profiles?.length ?? 0} saved`}
           </span>
         </div>
-        {!profilesLoading && (profiles?.length ?? 0) === 0 && (
+        {!profilesLoading && !profilesError && (profiles?.length ?? 0) === 0 && (
           <p className="text-sm text-muted-foreground glass rounded-xl p-4">
-            No saved people yet. Calculate a chart on the home page — we save the birth details
-            automatically so you can reuse them here for Cosmic Meters.
+            No saved people yet. Choose Add birth profile above to save your birth details privately and see your Cosmic Meters.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -358,6 +392,7 @@ function DashboardPage() {
               <button
                 key={p.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSelectedId(p.id)}
                 className={`rounded-full px-3 py-1.5 text-xs border transition ${
                   active
@@ -397,7 +432,11 @@ function DashboardPage() {
 
       {/* Daily Cosmic Snapshot */}
       <section className="mb-8 glass rounded-xl border border-border/40 p-5 space-y-3">
-        <h2 className="text-lg font-semibold">Daily Cosmic Snapshot</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Daily Cosmic Snapshot</h2>
+          <Button size="sm" variant="outline" disabled={!selectedProfile || metersLoading} onClick={() => setRefreshSky((n) => n + 1)}>Refresh sky</Button>
+        </div>
+        {skyAsOf && !metersLoading && <p className="text-xs text-muted-foreground">Calculated at {new Date(skyAsOf).toLocaleString()} · current planetary positions</p>}
+        {selectedProfile?.time_unknown && <p className="text-sm text-gold">Birth time unknown: natal positions use noon estimates. Rising sign and houses are not interpreted; the uncertain natal Moon is excluded from meter scores.</p>}
         {metersLoading && <p className="text-sm text-muted-foreground">Calculating current sky…</p>}
         {metersError && <p className="text-sm text-destructive">{metersError}</p>}
         {!metersLoading && !metersError && transitBodies && (
@@ -433,6 +472,8 @@ function DashboardPage() {
           <h2 className="text-lg font-semibold">Cosmic Meters</h2>
           <span className="text-xs text-muted-foreground">0–100 relative ease scores</span>
         </div>
+        <p className="text-sm text-muted-foreground">Reflective astrology tools, not medical or scientific assessments, guaranteed predictions, or measurements of your actual energy.</p>
+        <details className="glass rounded-xl p-4 text-sm text-muted-foreground"><summary className="cursor-pointer text-gold">How Cosmic Meters are calculated</summary><p className="mt-3 leading-relaxed">{METER_METHOD}</p></details>
         {metersLoading && (
           <p className="text-sm text-muted-foreground glass rounded-xl p-4">Loading meters…</p>
         )}
@@ -478,6 +519,7 @@ function DashboardPage() {
                 <Button size="sm" onClick={() => setSelectedId(p.id)}>
                   View meters
                 </Button>
+                <Button size="sm" variant="outline" onClick={() => { saveProfileMut.reset(); setEditor({ profile: p }); }}>Edit profile</Button>
                 <Button size="sm" variant="outline" onClick={() => usePerson(p)}>
                   Use in birth form
                 </Button>
@@ -494,7 +536,7 @@ function DashboardPage() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => delProfile.mutate(p.id)}
+                  onClick={() => { if (window.confirm(`Remove ${p.name} from your saved birth profiles?`)) delProfile.mutate(p.id); }}
                   disabled={delProfile.isPending}
                 >
                   Remove
@@ -512,7 +554,8 @@ function DashboardPage() {
             {reportsLoading ? "Loading…" : `${reports?.length ?? 0} saved`}
           </span>
         </div>
-        {!reportsLoading && (reports?.length ?? 0) === 0 && (
+        {reportsError && <div role="alert" className="text-sm text-destructive">Could not load your saved reports. <Button variant="outline" onClick={() => { void qc.invalidateQueries({ queryKey: ["my-generated-reports"] }); }}>Retry reports</Button></div>}
+        {!reportsLoading && !reportsError && (reports?.length ?? 0) === 0 && (
           <p className="text-sm text-muted-foreground glass rounded-xl p-4">
             No reports yet. Generate a reading from your chart page — it will appear here with a
             PDF download button.

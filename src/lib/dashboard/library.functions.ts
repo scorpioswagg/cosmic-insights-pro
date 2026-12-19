@@ -1,17 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-const BirthProfileInput = z.object({
-  name: z.string().min(1).max(120),
-  date: z.string().min(8).max(16),
-  time: z.string().min(1).max(16),
-  place: z.string().min(1).max(240),
-  latitude: z.number(),
-  longitude: z.number(),
-  timezone: z.string().min(1).max(80),
-  timeUnknown: z.boolean().optional(),
-});
+import { BirthProfileInput } from "./birth-profile";
 
 const SaveGeneratedReportInput = z.object({
   reportId: z.string().min(1).max(64),
@@ -104,12 +94,35 @@ export const setDefaultBirthProfile = createServerFn({ method: "POST" })
       if (ownErr) throw new Error(ownErr.message);
       if (!owned) throw new Error("Profile not found or not owned by you.");
     }
-    const { error } = await context.supabase
+    const { data: updated, error } = await context.supabase
       .from("profiles")
       .update({ default_birth_profile_id: data.id })
-      .eq("id", context.userId);
+      .eq("id", context.userId)
+      .select("id")
+      .single();
     if (error) throw new Error(error.message);
+    if (!updated) throw new Error("Could not save your default profile.");
     return { ok: true as const, default_birth_profile_id: data.id };
+  });
+
+/** Edit the existing private record, preserving its id and default selection. */
+export const updateBirthProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => BirthProfileInput.extend({ id: z.string().uuid() }).parse(unwrap(input)))
+  .handler(async ({ data, context }) => {
+    const { data: updated, error } = await context.supabase
+      .from("saved_birth_profiles")
+      .update({
+        name: data.name, date: data.date, time: data.timeUnknown ? "12:00" : data.time,
+        place: data.place, latitude: data.latitude, longitude: data.longitude,
+        timezone: data.timezone, time_unknown: !!data.timeUnknown,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.id).eq("user_id", context.userId)
+      .select("id, name, date, time, place, latitude, longitude, timezone, time_unknown, created_at, updated_at")
+      .single();
+    if (error) throw new Error(error.code === "23505" ? "These birth details already belong to another saved profile." : "Could not update this profile. Please try again.");
+    return updated as SavedBirthProfile;
   });
 
 /** Upsert a birth person by user + name + date + time. */

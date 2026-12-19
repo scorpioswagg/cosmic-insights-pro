@@ -1,4 +1,4 @@
-import type { BodyName, BodyPosition, ChartCalculation } from "@/lib/astrology/types";
+import type { BirthInput, BodyName, BodyPosition, ChartCalculation } from "@/lib/astrology/types";
 import { normalizeDeg } from "@/lib/astrology/zodiac";
 
 export const METER_METHOD = "Method v1: start at 50. Compare current Sun–Pluto positions with each topic's natal planets. Use conjunction, sextile, square, trine, and opposition within a 3° orb. Trines add 8, sextiles add 6, squares subtract 8, oppositions subtract 6. Conjunctions add 6 for Sun, Venus, or Jupiter; subtract 6 for Saturn, Neptune, or Pluto; otherwise add 0. Multiply each contribution by (1 − orb/3), average across the topic's natal planets, then round and limit to 0–100. Higher means relatively more ease, not more energy or better outcomes. No matching aspects means a neutral 50. Unknown birth time excludes the uncertain natal Moon; Moon-only indicators are unavailable. Houses and angles are not used in scoring.";
@@ -45,4 +45,10 @@ export function moonPhase(bodies: BodyPosition[]) {
   const angle = normalizeDeg(moon.longitude - sun.longitude);
   const names = ["New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous", "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent"];
   return { name: names[Math.floor((angle + 22.5) / 45) % 8], illumination: Math.round((1 - Math.cos(angle * Math.PI / 180)) * 50) };
+}
+
+/** Use the actual instant, independent of browser or birthplace wall-clock time. */
+export function currentSkyInput(profile: BirthInput, now: Date): BirthInput {
+  const iso = now.toISOString();
+  return { ...profile, name: "Current Sky", date: iso.slice(0, 10), time: iso.slice(11, 16), timezone: "UTC", tzOffsetHours: 0, timeUnknown: false };
 }

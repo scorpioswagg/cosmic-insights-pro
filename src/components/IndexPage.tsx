@@ -165,14 +165,15 @@ export function IndexPage() {
     <div className="min-h-screen relative">
       <Starfield />
       <div className="relative z-10">
-        <nav className="sticky top-0 z-50 flex items-center justify-between px-4 md:px-8 py-4 bg-background/85 backdrop-blur-md border-b border-border/60">
+        <nav aria-label="Main navigation" className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 px-4 md:px-8 py-4 bg-background/85 backdrop-blur-md border-b border-border/60">
           <Link to="/" className="font-display text-lg md:text-xl tracking-wide text-gold">
             COSMIC BLUEPRINT<span className="text-gold/70">™</span>
           </Link>
-          <div className="flex items-center gap-3 md:gap-6">
+          <div className="flex flex-wrap items-center gap-3 md:gap-6">
             <a href="#catalog" className="hidden sm:inline text-sm text-muted-foreground hover:text-gold transition">Reports</a>
             <a href="#samples" className="hidden sm:inline text-sm text-muted-foreground hover:text-gold transition">Samples</a>
             <Link to="/academy" className="text-sm text-muted-foreground hover:text-gold transition">Academy</Link>
+            <Link to="/dashboard" className="text-sm text-gold hover:text-foreground transition">Dashboard</Link>
             <a href="#bundles" className="hidden md:inline text-sm text-muted-foreground hover:text-gold transition">Bundles</a>
             {!authLoading && (
               user ? (

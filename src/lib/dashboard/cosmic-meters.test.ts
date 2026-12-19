@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCosmicMeters, moonPhase } from "./cosmic-meters";
+import { buildCosmicMeters, moonPhase, currentSkyInput } from "./cosmic-meters";
 import type { BodyPosition, ChartCalculation } from "@/lib/astrology/types";
 const body = (name: BodyPosition["name"], longitude: number): BodyPosition => ({ name, longitude, latitude: 0, distance: 1, speed: 1, sign: "Aries", signDegree: longitude % 30, retrograde: false });
 const chart = (timeUnknown = false) => ({ input: { timeUnknown }, bodies: [body("Moon", 0), body("Mercury", 0), body("Sun", 0), body("Mars", 0)] }) as ChartCalculation;
@@ -30,5 +30,13 @@ describe("reflective Cosmic Meters", () => {
   it("calculates Moon illumination from real angular separation", () => {
     expect(moonPhase([body("Sun", 0), body("Moon", 180)])).toEqual({ name: "Full Moon", illumination: 100 });
     expect(moonPhase([body("Sun", 0), body("Moon", 0)])).toEqual({ name: "New Moon", illumination: 0 });
+  });
+  it("calculates the current sky at the same UTC instant regardless of birthplace", () => {
+    const result = currentSkyInput({ ...chart().input, timezone: "America/Los_Angeles", tzOffsetHours: -8 }, new Date("2026-12-19T03:48:00Z"));
+    expect(result.date).toBe("2026-12-19");
+    expect(result.time).toBe("03:48");
+    expect(result.timezone).toBe("UTC");
+    expect(result.tzOffsetHours).toBe(0);
+    expect(result.timeUnknown).toBe(false);
   });
 });
