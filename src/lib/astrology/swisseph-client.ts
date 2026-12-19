@@ -1,7 +1,9 @@
 /**
  * Client-only Swiss Ephemeris wrapper.
  *
- * Runs in the browser. Loads swisseph.wasm + swisseph.data from /wasm/.
+ * Runs in the browser. Loads swisseph.wasm + swisseph.data from /wasm/
+ * via an explicit locateFile override so paths work in both Vite dev
+ * (/@fs/…, /node_modules/…) and production (/assets/…) builds.
  * Uses SEFLG_SWIEPH (with embedded ephemeris files for 1800-2400).
  *
  * NEVER imported by server code. NEVER falls back to fake data — if the
@@ -15,6 +17,19 @@ import { signFromLongitude, normalizeDeg, houseOf, calculateAspects } from "./zo
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let swePromise: Promise<any> | null = null;
 
+/** Always serve WASM assets from the public /wasm/ root. */
+function locateSwissEphFile(path: string, _prefix?: string): string {
+  const name = path.split("/").pop() ?? path;
+  if (name.endsWith(".wasm") || name === "swisseph.wasm") {
+    return "/wasm/swisseph.wasm";
+  }
+  if (name.endsWith(".data") || name === "swisseph.data") {
+    return "/wasm/swisseph.data";
+  }
+  // Fallback: still pin under /wasm/ so relative lookups cannot escape to /assets/
+  return `/wasm/${name}`;
+}
+
 async function getSwe() {
   if (typeof window === "undefined") {
     throw new Error("Swiss Ephemeris must be calculated in the browser.");
@@ -25,13 +40,28 @@ async function getSwe() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const SwissEph: any = (mod as any).default ?? mod;
       const swe = new SwissEph();
-      // The library's built-in initSwissEph resolves the .wasm/.data files
-      // relative to its own module URL via import.meta.url — Vite serves
-      // those correctly from node_modules in dev and from the asset bundle
-      // in production. Do NOT import "swisseph-wasm/wasm/swisseph.js" — the
-      // package's exports map only exposes ".", so subpath imports break
-      // the build with: Missing "./wasm/swisseph.js" specifier.
-      await swe.initSwissEph();
+
+      // Pin binary + data files to public/wasm so the engine never resolves
+      // against the module URL (/@id/, /node_modules/, or /assets/ hashes).
+      // Supports both Module-style and options-object init signatures.
+      try {
+        await swe.initSwissEph({
+          locateFile: locateSwissEphFile,
+          // Some Emscripten builds read these as top-level Module fields
+          mainScriptUrlOrBlob: undefined,
+        });
+      } catch {
+        // Older builds: set locateFile on the instance before init
+        if (typeof swe.locateFile !== "function") {
+          swe.locateFile = locateSwissEphFile;
+        }
+        // Also expose on Module if present
+        if (swe.Module && typeof swe.Module === "object") {
+          swe.Module.locateFile = locateSwissEphFile;
+        }
+        await swe.initSwissEph();
+      }
+
       return swe;
     })();
   }
