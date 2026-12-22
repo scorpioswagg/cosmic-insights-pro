@@ -59,7 +59,7 @@ export function ReportsPanel({
     retry: false,
   });
   const isAdmin = !!adminInfo?.isAdmin || !!accessInfo?.isAdmin;
-  const { settings: checkoutNotice } = useCheckoutNotice();
+  const { settings: checkoutNotice, isPending: checkingCheckout } = useCheckoutNotice();
   const unlockedIds = new Set(accessInfo?.unlocked ?? []);
   const [purchasingId, setPurchasingId] = useState<string | null>(null);
   const checkoutInFlight = useRef(false);
@@ -470,7 +470,7 @@ export function ReportsPanel({
                         onClick={() => purchase(r.id)}
                         className="text-xs uppercase tracking-widest px-3 py-1.5 rounded-md border border-gold/50 text-gold disabled:opacity-50"
                       >
-                        {checkoutNotice.enabled ? "Checkout unavailable" : purchasingId === r.id ? "Redirecting…" : `Unlock ${priceLabel(r.id) ?? ""}`}
+                        {checkingCheckout ? "Checking checkout…" : checkoutNotice.enabled ? "Checkout unavailable" : purchasingId === r.id ? "Redirecting…" : `Unlock ${priceLabel(r.id) ?? ""}`}
                       </Button>
                     )}
                     {reports[r.id] && (

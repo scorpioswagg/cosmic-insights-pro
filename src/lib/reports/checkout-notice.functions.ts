@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { checkoutNoticeSchema, DEFAULT_CHECKOUT_NOTICE, requireNoticeAdmin } from "./checkout-notice";
+import { checkoutNoticeSchema, checkoutNoticeForDisplay, requireNoticeAdmin } from "./checkout-notice";
 
 async function assertAdmin(context: { userId: string; claims?: unknown }) {
   const { isAdminUser } = await import("./access.server");
@@ -16,7 +16,7 @@ export const getCheckoutNotice = createServerFn({ method: "GET" }).handler(async
     return { settings: await readCheckoutNotice(), unavailable: false };
   } catch {
     // Never silently enable purchasing when the settings service fails.
-    return { settings: DEFAULT_CHECKOUT_NOTICE, unavailable: true };
+    return { settings: checkoutNoticeForDisplay(undefined, true), unavailable: true };
   }
 });
 

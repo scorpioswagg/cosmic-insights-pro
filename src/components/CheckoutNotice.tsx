@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Info } from "lucide-react";
 import { getCheckoutNotice } from "@/lib/reports/checkout-notice.functions";
-import { DEFAULT_CHECKOUT_NOTICE, showsCheckoutNotice } from "@/lib/reports/checkout-notice";
+import { checkoutNoticeForDisplay, showsCheckoutNotice } from "@/lib/reports/checkout-notice";
 
 export function useCheckoutNotice() {
   const read = useServerFn(getCheckoutNotice);
   const query = useQuery({ queryKey: ["checkout-notice"], queryFn: () => read(), refetchInterval: 15000, staleTime: 0 });
-  return { ...query, settings: query.data?.settings ?? DEFAULT_CHECKOUT_NOTICE };
+  return { ...query, settings: checkoutNoticeForDisplay(query.data?.settings, query.data?.unavailable || query.isError) };
 }
 
 export function CheckoutNotice({ surface }: { surface: "site-wide" | "report-checkout-only" }) {

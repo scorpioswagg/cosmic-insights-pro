@@ -1,4 +1,7 @@
 # Launch verification
+- [x] Confirmed active checkout pause is disabled; corrected misleading initial notice and settings-failure wording without changing the saved notice.
+- [ ] Verify current live checkout opens without payment, and inspect existing purchase delivery evidence.
+- [ ] Complete a new live paid purchase and verify end-to-end delivery; waits on explicit owner approval and payment details entered by the owner.
 - [x] Preview and public homepage, chart calculation, and report library checked in a browser.
 - [x] Owner replaced the invalid Stripe key; Stripe accepted it and all 192 published paid reports matched active live prices.
 - [x] One live checkout opened from the signed-in report page without submitting payment; existing purchased report was visible.

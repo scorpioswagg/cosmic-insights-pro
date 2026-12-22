@@ -11,6 +11,14 @@ export const DEFAULT_CHECKOUT_NOTICE: CheckoutNoticeSettings = {
   enabled: true, message: INITIAL_CHECKOUT_MESSAGE, scope: "report-checkout-only",
 };
 
+export const CHECKOUT_SETTINGS_UNAVAILABLE_MESSAGE = "We couldn't verify checkout availability. No payment was taken. Please try again shortly.";
+
+/** Keep checkout closed while checking, without implying an administrator paused it. */
+export function checkoutNoticeForDisplay(settings?: CheckoutNoticeSettings, unavailable = false): CheckoutNoticeSettings {
+  if (unavailable) return { ...DEFAULT_CHECKOUT_NOTICE, message: CHECKOUT_SETTINGS_UNAVAILABLE_MESSAGE };
+  return settings ?? { ...DEFAULT_CHECKOUT_NOTICE, message: "Checking secure checkout availability…" };
+}
+
 export function showsCheckoutNotice(settings: CheckoutNoticeSettings, surface: "site-wide" | "report-checkout-only") {
   return settings.enabled && settings.scope === surface;
 }
